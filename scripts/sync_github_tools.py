@@ -21,7 +21,7 @@ QUERY_FILE = ROOT / "catalog" / "github-search-queries.txt"
 OUTPUT_FILE = ROOT / "catalog" / "github-tools.json"
 API = "https://api.github.com/search/repositories"
 PER_PAGE = 100
-MAX_PAGES = int(os.getenv("GITHUB_SEARCH_PAGES", "10"))
+MAX_PAGES = min(10, max(1, int(os.getenv("GITHUB_SEARCH_PAGES", "10"))))
 
 
 def load_queries() -> list[str]:
@@ -32,16 +32,15 @@ def load_queries() -> list[str]:
     ]
 
 
-def request_page(query: str, page: int, token: str | None) -> dict:
+def request_page(query: str, page: int, token: str) -> dict:
     params = urllib.parse.urlencode({"q": query, "sort": "stars", "order": "desc",
                                      "per_page": PER_PAGE, "page": page})
     headers = {
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "open-agent-forge-github-catalog",
+        "Authorization": f"Bearer {token}",
     }
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(f"{API}?{params}", headers=headers)
     for attempt in range(4):
         try:
@@ -87,7 +86,7 @@ def normalize(repo: dict, query: str) -> dict:
 def main() -> int:
     token = os.getenv("GITHUB_TOKEN") or os.getenv("GH_TOKEN")
     if not token:
-        print("GITHUB_TOKEN is required to run the scheduled catalog sync reliably.", file=sys.stderr)
+        print("GITHUB_TOKEN is required to run the catalog sync.", file=sys.stderr)
         return 2
     queries = load_queries()
     found: dict[str, dict] = {}
@@ -103,15 +102,15 @@ def main() -> int:
                     record = normalize(repo, query)
                     previous = found.get(record["id"])
                     if previous:
-                        previous["matched_queries"] = sorted(set(
-                            previous.get("matched_queries", [previous["matched_query"]]) | {query}
-                        ))
+                        previous["matched_queries"] = sorted(
+                            set(previous.get("matched_queries", [previous["matched_query"]])) | {query}
+                        )
                     else:
                         record["matched_queries"] = [query]
                         found[record["id"]] = record
                 if len(items) < PER_PAGE or page * PER_PAGE >= min(payload.get("total_count", 0), 1000):
                     break
-        except Exception as exc:  # keep partial index useful; report failures
+        except Exception as exc:
             errors.append(f"{query}: {type(exc).__name__}: {exc}")
         print(f"[{index}/{len(queries)}] {query} — {len(found)} unique repositories")
     records = sorted(found.values(), key=lambda item: (-item["stars"], item["full_name"].lower()))
