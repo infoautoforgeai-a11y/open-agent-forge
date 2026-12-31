@@ -1,0 +1,32 @@
+# GitHub repository search queries only. Keep queries broad and category-oriented.
+agent skills topic:ai
+agent framework topic:agents
+autonomous coding agent
+AI coding assistant open source
+MCP server tools
+model context protocol server
+LLM orchestration framework
+LLM evaluation framework
+RAG framework
+local LLM inference
+machine learning framework
+developer CLI tool
+developer productivity tool
+code editor plugin
+code analysis tool
+static analysis security tool
+software testing framework
+browser automation framework
+API testing tool
+CI CD automation
+workflow automation engine
+container runtime orchestration
+database engine
+observability monitoring tracing
+documentation generator
+package manager build system
+data engineering pipeline tool
+self hosted developer platform
+open source infrastructure as code
+terminal multiplexer shell utility
+GitHub Actions developer tool
