@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Open Agent Forge tool registry entry",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "category",
+    "upstream_url",
+    "license_spdx",
+    "license_verified_at",
+    "maintenance_checked_at",
+    "integration_status",
+    "supported_clients",
+    "notes"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1
+    },
+    "upstream_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "license_spdx": {
+      "type": "string",
+      "minLength": 1
+    },
+    "license_verified_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "maintenance_checked_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "integration_status": {
+      "enum": [
+        "planned",
+        "experimental",
+        "verified"
+      ]
+    },
+    "supported_clients": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "claude-code",
+          "codex",
+          "antigravity"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}
