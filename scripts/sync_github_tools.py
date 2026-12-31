@@ -22,6 +22,7 @@ OUTPUT_FILE = ROOT / "catalog" / "github-tools.json"
 API = "https://api.github.com/search/repositories"
 PER_PAGE = 100
 MAX_PAGES = min(10, max(1, int(os.getenv("GITHUB_SEARCH_PAGES", "10"))))
+TOP_REPOSITORIES = max(1, int(os.getenv("TOP_REPOSITORIES", "500")))
 
 
 def load_queries() -> list[str]:
@@ -99,6 +100,10 @@ def main() -> int:
                 for repo in items:
                     if repo.get("fork") or repo.get("private") or repo.get("disabled"):
                         continue
+                    license_info = repo.get("license") or {}
+                    spdx_id = license_info.get("spdx_id")
+                    if not spdx_id or spdx_id == "NOASSERTION":
+                        continue
                     record = normalize(repo, query)
                     previous = found.get(record["id"])
                     if previous:
@@ -113,13 +118,15 @@ def main() -> int:
         except Exception as exc:
             errors.append(f"{query}: {type(exc).__name__}: {exc}")
         print(f"[{index}/{len(queries)}] {query} — {len(found)} unique repositories")
-    records = sorted(found.values(), key=lambda item: (-item["stars"], item["full_name"].lower()))
+    records = sorted(found.values(), key=lambda item: (-item["stars"], item["full_name"].lower()))[:TOP_REPOSITORIES]
     result = {
         "schema_version": 1,
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
         "source_policy": "GitHub repositories only; no external catalogs or websites",
         "query_count": len(queries),
         "repository_count": len(records),
+        "selection": {"ranking": "stars-descending", "limit": TOP_REPOSITORIES,
+                      "requires_github_detected_spdx_license": True},
         "search_limit_note": "GitHub search is capped at 1,000 results per query; this index is broad discovery, not a proof of exhaustiveness.",
         "errors": errors,
         "repositories": records,
